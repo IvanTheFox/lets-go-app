@@ -17,7 +17,7 @@ class ExpandedEventViewModel(
     private val repository: IRepository
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ExpandedEventUiState(isLoading = true))
+    private val _uiState = MutableStateFlow(ExpandedEventUiState())
     val uiState: StateFlow<ExpandedEventUiState> = _uiState.asStateFlow()
 
     fun loadEvent(eventId: Int) {

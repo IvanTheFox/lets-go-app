@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,8 +23,11 @@ fun ExpandedEventSection(
     val diContainer = (LocalContext.current.applicationContext as LetsGoApp).container
     val viewModel: ExpandedEventViewModel = viewModel(factory = ViewModelFactory(diContainer))
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    if (!uiState.isLoading && (uiState.event == null || uiState.event!!.id != eventId)) {
-        viewModel.loadEvent(eventId)
+
+    LaunchedEffect(eventId) {
+        if ((uiState.event == null || uiState.event!!.id != eventId) && !uiState.isLoading) {
+            viewModel.loadEvent(eventId)
+        }
     }
 
     when {
@@ -34,7 +38,7 @@ fun ExpandedEventSection(
         }
 
         uiState.event != null -> {
-            ExpandedEventCard(event = uiState.event!!)
+            ExpandedEventCard(uiState.event!!)
         }
     }
 }
