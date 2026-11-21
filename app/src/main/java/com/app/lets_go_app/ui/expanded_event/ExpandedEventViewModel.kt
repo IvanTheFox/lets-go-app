@@ -14,18 +14,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class ExpandedEventViewModel(
-    private val repository: IRepository,
-    private val eventId: Int
+    private val repository: IRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExpandedEventUiState(isLoading = true))
     val uiState: StateFlow<ExpandedEventUiState> = _uiState.asStateFlow()
 
-    init {
-        loadEvent()
-    }
-
-    private fun loadEvent() {
+    fun loadEvent(eventId: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
@@ -37,18 +32,6 @@ class ExpandedEventViewModel(
             } else {
                 // Successful repo call
                 _uiState.update { it.copy(event = event, isLoading = false) }
-            }
-        }
-    }
-
-    companion object {
-        fun factory(eventId: Int): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as LetsGoApp
-                ExpandedEventViewModel(
-                    repository = app.container.repository,
-                    eventId = eventId
-                )
             }
         }
     }

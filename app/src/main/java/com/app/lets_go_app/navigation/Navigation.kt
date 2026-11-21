@@ -72,11 +72,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
             }
 
             entry<Destination.ExpandedEventCard> { key ->
-                val viewModel: ExpandedEventViewModel = viewModel(
-                    key = "expanded_event_${key.eventId}",
-                    factory = ExpandedEventViewModel.factory(key.eventId)
-                )
-                ExpandedEventSection(viewModel = viewModel)
+                ExpandedEventSection(key.eventId)
             }
         }
     )

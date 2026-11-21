@@ -7,14 +7,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.app.lets_go_app.LetsGoApp
+import com.app.lets_go_app.ViewModelFactory
+import com.app.lets_go_app.ui.trending_screen.TrendingViewModel
 
 @Composable
 fun ExpandedEventSection(
-    viewModel: ExpandedEventViewModel,
+    eventId: Int,
     modifier: Modifier = Modifier
 ) {
+    val diContainer = (LocalContext.current.applicationContext as LetsGoApp).container
+    val viewModel: ExpandedEventViewModel = viewModel(factory = ViewModelFactory(diContainer))
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    if (!uiState.isLoading && (uiState.event == null || uiState.event!!.id != eventId)) {
+        viewModel.loadEvent(eventId)
+    }
 
     when {
         uiState.isLoading -> {
