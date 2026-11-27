@@ -1,4 +1,4 @@
-package com.app.lets_go_app.ui.components // или в отдельной папке expanded_event_screen
+package com.app.lets_go_app.ui.expanded_event // или в отдельной папке expanded_event_screen
 
 import com.app.lets_go_app.model.Event
 

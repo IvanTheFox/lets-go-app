@@ -9,26 +9,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import com.app.lets_go_app.ui.components.snackbar.snackbar
 import com.app.lets_go_app.ui.trending_screen.TrendingAppSection
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.app.lets_go_app.LetsGoApp
-import com.app.lets_go_app.ViewModelFactory
-import com.app.lets_go_app.ui.components.ExpandedEventSection
-import com.app.lets_go_app.ui.components.ExpandedEventViewModel
+import com.app.lets_go_app.ui.expanded_event.ExpandedEventSection
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> {
     error("No Navigator was provided.")

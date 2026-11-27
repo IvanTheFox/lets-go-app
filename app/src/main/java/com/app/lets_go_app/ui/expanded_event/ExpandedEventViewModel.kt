@@ -1,12 +1,9 @@
 package com.app.lets_go_app.ui.components // или в отдельной папке
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.app.lets_go_app.LetsGoApp
 import com.app.lets_go_app.model.IRepository
+import com.app.lets_go_app.ui.expanded_event.ExpandedEventUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

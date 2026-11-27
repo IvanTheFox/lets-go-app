@@ -1,9 +1,10 @@
-package com.app.lets_go_app.ui.components
+package com.app.lets_go_app.ui.expanded_event
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -13,7 +14,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.lets_go_app.LetsGoApp
 import com.app.lets_go_app.ViewModelFactory
-import com.app.lets_go_app.ui.trending_screen.TrendingViewModel
+import com.app.lets_go_app.ui.components.ExpandedEventCard
+import com.app.lets_go_app.ui.components.ExpandedEventViewModel
 
 @Composable
 fun ExpandedEventSection(
@@ -25,9 +27,7 @@ fun ExpandedEventSection(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(eventId) {
-        if ((uiState.event == null || uiState.event!!.id != eventId) && !uiState.isLoading) {
-            viewModel.loadEvent(eventId)
-        }
+        viewModel.loadEvent(eventId)
     }
 
     when {
