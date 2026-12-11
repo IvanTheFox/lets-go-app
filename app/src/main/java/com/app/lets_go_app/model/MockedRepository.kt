@@ -1,6 +1,5 @@
 package com.app.lets_go_app.model
 
-import com.app.lets_go_app.model.FakeRepository.Companion.DEFAULT_DELAY
 import io.ktor.client.HttpClient
 import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
@@ -11,10 +10,12 @@ import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
-class MockedRepository : IRepository {
+class MockedRepository(private val urlProvider: MockedDatabaseResolver,) : IRepository {
     companion object {
         val localFavorites = listOf(2, 4, 7, 9, 11, 13, 16, 19, 21, 23, 26, 28, 31, 34, 36, 39, 41, 42, 45, 48, 50).toMutableList()
+        val DEFAULT_DELAY = 500.milliseconds
     }
 
     val client = HttpClient(Android) {
@@ -22,13 +23,8 @@ class MockedRepository : IRepository {
             json()
         }
     }
-    var url: String
-        get() = "http://$field"
 
-    init {
-        // TODO: make a URL provider
-        url = "127.0.0.1:3000"
-    }
+    private suspend fun getUrl(): String = "http://${urlProvider.awaitBaseUrl()}"
 
     fun selectEvents(events: List<Event>, fromId: Int, count: Int): List<Event> {
         val selectedEvents = emptyList<Event>().toMutableList()
@@ -42,7 +38,7 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getEventById(id: Int): Event? {
-        val response = client.get("$url/events/$id")
+        val response = client.get("${getUrl()}/events/$id")
         if (response.status.isSuccess()) {
             return try {
                 response.body()
@@ -54,7 +50,7 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getTrendingEvents(count: Int): List<Event>? {
-        val response = client.get("$url/events") {
+        val response = client.get("${getUrl()}/events") {
             parameter("sort", "timesFavorited")
             parameter("order", "desc")
             parameter("limit", count)
@@ -70,7 +66,7 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getTrendingEventsFrom(fromId: Int, count: Int): List<Event>? {
-        val response = client.get("$url/events") {
+        val response = client.get("${getUrl()}/events") {
             parameter("sort", "timesFavorited")
             parameter("order", "desc")
         }
@@ -103,7 +99,7 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getFilteredEvents(filter: EventFilter, count: Int): List<Event>? {
-        val response = client.get("$url/events") {
+        val response = client.get("${getUrl()}/events") {
             parameter("sort", filter.orderBy)
             if (filter.isOrderDescending)
                 parameter("order", "desc")
@@ -139,7 +135,7 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getFilteredEventsFrom(filter: EventFilter, fromId: Int, count: Int): List<Event>? {
-        val response = client.get("$url/events") {
+        val response = client.get("${getUrl()}/events") {
             parameter("sort", filter.orderBy)
             if (filter.isOrderDescending)
                 parameter("order", "desc")
