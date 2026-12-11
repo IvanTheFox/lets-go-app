@@ -7,6 +7,7 @@ import io.ktor.client.call.body
 import io.ktor.client.engine.android.Android
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.delay
@@ -45,7 +46,7 @@ class MockedRepository : IRepository {
         if (response.status.isSuccess()) {
             return try {
                 response.body()
-            } catch (e: NoTransformationFoundException) {
+            } catch (_: NoTransformationFoundException) {
                 null
             }
         }
@@ -53,11 +54,15 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getTrendingEvents(count: Int): List<Event>? {
-        val response = client.get("$url/events?sort=timesFavorited&order=desc&limit=$count")
+        val response = client.get("$url/events") {
+            parameter("sort", "timesFavorited")
+            parameter("order", "desc")
+            parameter("limit", count)
+        }
         if (response.status.isSuccess()) {
             return try {
                 response.body<List<Event>>()
-            } catch (e: NoTransformationFoundException) {
+            } catch (_: NoTransformationFoundException) {
                 null
             }
         }
@@ -65,11 +70,14 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getTrendingEventsFrom(fromId: Int, count: Int): List<Event>? {
-        val response = client.get("$url/events?sort=timesFavorited&order=desc")
+        val response = client.get("$url/events") {
+            parameter("sort", "timesFavorited")
+            parameter("order", "desc")
+        }
         if (response.status.isSuccess()) {
             return try {
                 selectEvents(response.body<List<Event>>(), fromId, count)
-            } catch (e: NoTransformationFoundException) {
+            } catch (_: NoTransformationFoundException) {
                 null
             }
         }
@@ -95,35 +103,34 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getFilteredEvents(filter: EventFilter, count: Int): List<Event>? {
-        var request = "$url/events?"
-        request += "sort=${filter.orderBy}"
-        if (filter.isOrderDescending)
-            request += "&order=desc"
-        if (filter.nameFilter != null) {
-            request += "&search=${filter.nameFilter}"
+        val response = client.get("$url/events") {
+            parameter("sort", filter.orderBy)
+            if (filter.isOrderDescending)
+                parameter("order", "desc")
+            if (filter.nameFilter != null) {
+                parameter("&search", filter.nameFilter)
+            }
+            filter.typeFilter?.forEach {
+                parameter("type", it)
+            }
+            if (filter.fromPrice != null) {
+                parameter("price_ge", filter.fromPrice)
+            }
+            if (filter.toPrice != null) {
+                parameter("price_lte", filter.toPrice)
+            }
+            if (filter.fromDateTime != null) {
+                parameter("datetime_gte", filter.fromDateTime)
+            }
+            if (filter.toDateTime != null) {
+                parameter("datetime_lte", filter.toDateTime)
+            }
+            parameter("limit", count)
         }
-        filter.typeFilter?.forEach {
-            request += "&type=$it"
-        }
-        if (filter.fromPrice != null) {
-            request += "&price_ge=${filter.fromPrice}"
-        }
-        if (filter.toPrice != null) {
-            request += "&price_lte=${filter.toPrice}"
-        }
-        if (filter.fromDateTime != null) {
-            request += "&datetime_gte=${filter.fromDateTime}"
-        }
-        if (filter.toDateTime != null) {
-            request += "&datetime_lte=${filter.toDateTime}"
-        }
-        request += "&limit=$count"
-
-        val response = client.get(request)
         if (response.status.isSuccess()) {
             return try {
                 response.body()
-            } catch (e: NoTransformationFoundException) {
+            } catch (_: NoTransformationFoundException) {
                 null
             }
         }
@@ -132,34 +139,33 @@ class MockedRepository : IRepository {
     }
 
     override suspend fun getFilteredEventsFrom(filter: EventFilter, fromId: Int, count: Int): List<Event>? {
-        var request = "$url/events?"
-        request += "sort=${filter.orderBy}"
-        if (filter.isOrderDescending)
-            request += "&order=desc"
-        if (filter.nameFilter != null) {
-            request += "&search=${filter.nameFilter}"
+        val response = client.get("$url/events") {
+            parameter("sort", filter.orderBy)
+            if (filter.isOrderDescending)
+                parameter("order", "desc")
+            if (filter.nameFilter != null) {
+                parameter("search", filter.nameFilter)
+            }
+            filter.typeFilter?.forEach {
+                parameter("type", it)
+            }
+            if (filter.fromPrice != null) {
+                parameter("price_ge", filter.fromPrice)
+            }
+            if (filter.toPrice != null) {
+                parameter("price_lte", filter.toPrice)
+            }
+            if (filter.fromDateTime != null) {
+                parameter("datetime_gte", filter.fromDateTime)
+            }
+            if (filter.toDateTime != null) {
+                parameter("datetime_lte", filter.toDateTime)
+            }
         }
-        filter.typeFilter?.forEach {
-            request += "&type=$it"
-        }
-        if (filter.fromPrice != null) {
-            request += "&price_ge=${filter.fromPrice}"
-        }
-        if (filter.toPrice != null) {
-            request += "&price_lte=${filter.toPrice}"
-        }
-        if (filter.fromDateTime != null) {
-            request += "&datetime_gte=${filter.fromDateTime}"
-        }
-        if (filter.toDateTime != null) {
-            request += "&datetime_lte=${filter.toDateTime}"
-        }
-
-        val response = client.get(request)
         if (response.status.isSuccess()) {
             return try {
                 selectEvents(response.body(), fromId, count)
-            } catch (e: NoTransformationFoundException) {
+            } catch (_: NoTransformationFoundException) {
                 null
             }
         }
