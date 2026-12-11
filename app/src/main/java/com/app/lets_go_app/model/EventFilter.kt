@@ -14,7 +14,7 @@ class EventFilter(
 )
 
 enum class OrderType(typeName: String) {
-    POPULARITY("popularity"),
+    POPULARITY("timesFavorited"),
     DATETIME("datetime"),
     PRICE("price")
 }
