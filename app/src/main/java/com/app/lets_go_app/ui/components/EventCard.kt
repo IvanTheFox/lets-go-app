@@ -30,12 +30,14 @@ import com.app.lets_go_app.R
 import com.app.lets_go_app.model.Event
 import com.app.lets_go_app.navigation.Destination
 import com.app.lets_go_app.navigation.navigator
-import com.app.lets_go_app.ui.components.snackbar.snackbar
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun EventCard(event: Event) {
+fun EventCard(
+    event: Event,
+    onFavoriteClick: () -> Unit
+) {
     val navigator = MaterialTheme.navigator
     Card(
         modifier = Modifier
@@ -116,7 +118,7 @@ fun EventCard(event: Event) {
             }
 
             IconButton(
-                onClick = MaterialTheme.snackbar::notifyPlaceholder,
+                onClick = onFavoriteClick,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(4.dp)
