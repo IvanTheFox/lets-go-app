@@ -22,6 +22,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.app.lets_go_app.ui.components.snackbar.snackbar
 import com.app.lets_go_app.ui.trending_screen.TrendingAppSection
 import com.app.lets_go_app.ui.expanded_event.ExpandedEventSection
+import com.app.lets_go_app.ui.search_screen.SearchAppSection
+import com.app.lets_go_app.ui.favorites_screen.FavoritesAppSection
 
 val LocalNavigator = staticCompositionLocalOf<Navigator> {
     error("No Navigator was provided.")
@@ -55,20 +57,9 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         backStack = navigator.state.currentBackStack,
         onBack = { navigator.goBack() },
         entryProvider = entryProvider {
-            entry<Destination.TrendingAppSection> { TrendingAppSection()  }
-            entry<Destination.SearchAppSection> {
-                val notifier = MaterialTheme.snackbar
-                LaunchedEffect(Unit) {
-                    notifier.notifyPlaceholder()
-                }
-            }
-            entry<Destination.FavoritesAppSection> {
-                val notifier = MaterialTheme.snackbar
-                LaunchedEffect(Unit) {
-                    notifier.notifyPlaceholder()
-                }
-            }
-
+            entry<Destination.TrendingAppSection> { TrendingAppSection() }
+            entry<Destination.SearchAppSection> { SearchAppSection() }
+            entry<Destination.FavoritesAppSection> { FavoritesAppSection() }
             entry<Destination.ExpandedEventCard> { key ->
                 ExpandedEventSection(key.eventId)
             }
