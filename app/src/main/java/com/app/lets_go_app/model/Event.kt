@@ -2,7 +2,7 @@ package com.app.lets_go_app.model
 
 import com.app.lets_go_app.R
 import kotlinx.serialization.Serializable
-import java.time.Instant
+import kotlin.time.Instant
 
 enum class EventType(val typeNameId: Int) {
     MOVIE(R.string.event_type_movie),
@@ -12,6 +12,7 @@ enum class EventType(val typeNameId: Int) {
     PLAY(R.string.event_type_play)
 }
 
+@Serializable
 data class Event(
     val id: Int,
     val name: String,
@@ -19,5 +20,5 @@ data class Event(
     val price: Double,
     val datetime: Instant,
     val timesFavorited: Int,
-    val isFavorite: Boolean
+    val isFavorite: Boolean = false
 )

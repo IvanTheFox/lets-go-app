@@ -58,7 +58,6 @@ class MockedDatabaseResolver(
         nsdManager.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, discoveryListener)
     }
 
-    /** Call when the app no longer needs the server (e.g. ViewModel.onCleared). */
     fun stop() {
         runCatching { nsdManager.stopServiceDiscovery(discoveryListener) }
     }

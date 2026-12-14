@@ -33,6 +33,7 @@ import com.app.lets_go_app.navigation.navigator
 import com.app.lets_go_app.ui.components.snackbar.snackbar
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.time.toJavaInstant
 
 @Composable
 fun EventCard(event: Event) {
@@ -94,7 +95,7 @@ fun EventCard(event: Event) {
                     ) {
                         Text(
                             text = DateTimeFormatter.ofPattern("dd.MM | HH:mm").format(
-                                event.datetime.atZone(ZoneId.systemDefault())
+                                event.datetime.toJavaInstant().atZone(ZoneId.systemDefault())
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

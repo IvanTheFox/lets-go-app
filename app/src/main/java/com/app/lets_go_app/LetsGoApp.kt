@@ -7,6 +7,6 @@ class LetsGoApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        container = DependencyContainer()
+        container = DependencyContainer(applicationContext)
     }
 }

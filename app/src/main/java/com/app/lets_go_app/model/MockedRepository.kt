@@ -1,7 +1,7 @@
 package com.app.lets_go_app.model
 
+import com.app.lets_go_app.model.url_providers.IUrlProvider
 import io.ktor.client.HttpClient
-import io.ktor.client.call.NoTransformationFoundException
 import io.ktor.client.call.body
 import io.ktor.client.engine.android.Android
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -12,7 +12,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-class MockedRepository(private val urlProvider: MockedDatabaseResolver,) : IRepository {
+class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
     companion object {
         val localFavorites = listOf(2, 4, 7, 9, 11, 13, 16, 19, 21, 23, 26, 28, 31, 34, 36, 39, 41, 42, 45, 48, 50).toMutableList()
         val DEFAULT_DELAY = 500.milliseconds
@@ -24,7 +24,15 @@ class MockedRepository(private val urlProvider: MockedDatabaseResolver,) : IRepo
         }
     }
 
-    private suspend fun getUrl(): String = "http://${urlProvider.awaitBaseUrl()}"
+    private suspend fun getUrl(): String? {
+        val rawUrl = urlProvider.awaitUrl() ?: return null
+        if (rawUrl.isBlank() || rawUrl == "null") return null
+        return if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
+            rawUrl
+        } else {
+            "http://$rawUrl"
+        }
+    }
 
     fun selectEvents(events: List<Event>, fromId: Int, count: Int): List<Event> {
         val selectedEvents = emptyList<Event>().toMutableList()
@@ -38,46 +46,52 @@ class MockedRepository(private val urlProvider: MockedDatabaseResolver,) : IRepo
     }
 
     override suspend fun getEventById(id: Int): Event? {
-        val response = client.get("${getUrl()}/events/$id")
-        if (response.status.isSuccess()) {
-            return try {
+        val baseUrl = getUrl() ?: return null
+        return try {
+            val response = client.get("$baseUrl/events/$id")
+            if (response.status.isSuccess()) {
                 response.body()
-            } catch (_: NoTransformationFoundException) {
+            } else {
                 null
             }
+        } catch (_: Exception) {
+            null
         }
-        return null
     }
 
     override suspend fun getTrendingEvents(count: Int): List<Event>? {
-        val response = client.get("${getUrl()}/events") {
-            parameter("sort", "timesFavorited")
-            parameter("order", "desc")
-            parameter("limit", count)
-        }
-        if (response.status.isSuccess()) {
-            return try {
+        val baseUrl = getUrl() ?: return null
+        return try {
+            val response = client.get("$baseUrl/events") {
+                parameter("sort", "timesFavorited")
+                parameter("order", "desc")
+                parameter("limit", count)
+            }
+            if (response.status.isSuccess()) {
                 response.body<List<Event>>()
-            } catch (_: NoTransformationFoundException) {
+            } else {
                 null
             }
+        } catch (_: Exception) {
+            null
         }
-        return null
     }
 
     override suspend fun getTrendingEventsFrom(fromId: Int, count: Int): List<Event>? {
-        val response = client.get("${getUrl()}/events") {
-            parameter("sort", "timesFavorited")
-            parameter("order", "desc")
-        }
-        if (response.status.isSuccess()) {
-            return try {
+        val baseUrl = getUrl() ?: return null
+        return try {
+            val response = client.get("$baseUrl/events") {
+                parameter("sort", "timesFavorited")
+                parameter("order", "desc")
+            }
+            if (response.status.isSuccess()) {
                 selectEvents(response.body<List<Event>>(), fromId, count)
-            } catch (_: NoTransformationFoundException) {
+            } else {
                 null
             }
+        } catch (_: Exception) {
+            null
         }
-        return null
     }
 
     override suspend fun getFavoriteEvents(count: Int): List<Event>? {
@@ -99,74 +113,76 @@ class MockedRepository(private val urlProvider: MockedDatabaseResolver,) : IRepo
     }
 
     override suspend fun getFilteredEvents(filter: EventFilter, count: Int): List<Event>? {
-        val response = client.get("${getUrl()}/events") {
-            parameter("sort", filter.orderBy)
-            if (filter.isOrderDescending)
-                parameter("order", "desc")
-            if (filter.nameFilter != null) {
-                parameter("&search", filter.nameFilter)
+        val baseUrl = getUrl() ?: return null
+        return try {
+            val response = client.get("$baseUrl/events") {
+                parameter("sort", filter.orderBy)
+                if (filter.isOrderDescending)
+                    parameter("order", "desc")
+                if (filter.nameFilter != null) {
+                    parameter("search", filter.nameFilter)
+                }
+                filter.typeFilter?.forEach {
+                    parameter("type", it)
+                }
+                if (filter.fromPrice != null) {
+                    parameter("price_ge", filter.fromPrice)
+                }
+                if (filter.toPrice != null) {
+                    parameter("price_lte", filter.toPrice)
+                }
+                if (filter.fromDateTime != null) {
+                    parameter("datetime_gte", filter.fromDateTime)
+                }
+                if (filter.toDateTime != null) {
+                    parameter("datetime_lte", filter.toDateTime)
+                }
+                parameter("limit", count)
             }
-            filter.typeFilter?.forEach {
-                parameter("type", it)
-            }
-            if (filter.fromPrice != null) {
-                parameter("price_ge", filter.fromPrice)
-            }
-            if (filter.toPrice != null) {
-                parameter("price_lte", filter.toPrice)
-            }
-            if (filter.fromDateTime != null) {
-                parameter("datetime_gte", filter.fromDateTime)
-            }
-            if (filter.toDateTime != null) {
-                parameter("datetime_lte", filter.toDateTime)
-            }
-            parameter("limit", count)
-        }
-        if (response.status.isSuccess()) {
-            return try {
+            if (response.status.isSuccess()) {
                 response.body()
-            } catch (_: NoTransformationFoundException) {
+            } else {
                 null
             }
+        } catch (_: Exception) {
+            null
         }
-
-        return null
     }
 
     override suspend fun getFilteredEventsFrom(filter: EventFilter, fromId: Int, count: Int): List<Event>? {
-        val response = client.get("${getUrl()}/events") {
-            parameter("sort", filter.orderBy)
-            if (filter.isOrderDescending)
-                parameter("order", "desc")
-            if (filter.nameFilter != null) {
-                parameter("search", filter.nameFilter)
+        val baseUrl = getUrl() ?: return null
+        return try {
+            val response = client.get("$baseUrl/events") {
+                parameter("sort", filter.orderBy)
+                if (filter.isOrderDescending)
+                    parameter("order", "desc")
+                if (filter.nameFilter != null) {
+                    parameter("search", filter.nameFilter)
+                }
+                filter.typeFilter?.forEach {
+                    parameter("type", it)
+                }
+                if (filter.fromPrice != null) {
+                    parameter("price_ge", filter.fromPrice)
+                }
+                if (filter.toPrice != null) {
+                    parameter("price_lte", filter.toPrice)
+                }
+                if (filter.fromDateTime != null) {
+                    parameter("datetime_gte", filter.fromDateTime)
+                }
+                if (filter.toDateTime != null) {
+                    parameter("datetime_lte", filter.toDateTime)
+                }
             }
-            filter.typeFilter?.forEach {
-                parameter("type", it)
-            }
-            if (filter.fromPrice != null) {
-                parameter("price_ge", filter.fromPrice)
-            }
-            if (filter.toPrice != null) {
-                parameter("price_lte", filter.toPrice)
-            }
-            if (filter.fromDateTime != null) {
-                parameter("datetime_gte", filter.fromDateTime)
-            }
-            if (filter.toDateTime != null) {
-                parameter("datetime_lte", filter.toDateTime)
-            }
-        }
-        if (response.status.isSuccess()) {
-            return try {
+            if (response.status.isSuccess()) {
                 selectEvents(response.body(), fromId, count)
-            } catch (_: NoTransformationFoundException) {
+            } else {
                 null
             }
+        } catch (_: Exception) {
+            null
         }
-
-        return null
     }
 
     override suspend fun isFavoriteEvent(id: Int): Boolean {

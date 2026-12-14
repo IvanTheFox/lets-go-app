@@ -1,6 +1,6 @@
 package com.app.lets_go_app.model
 
-import java.time.Instant
+import kotlin.time.Instant
 
 class EventFilter(
     val nameFilter: String? = null,

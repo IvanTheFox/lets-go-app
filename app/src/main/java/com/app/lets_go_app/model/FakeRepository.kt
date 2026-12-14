@@ -1,7 +1,7 @@
 package com.app.lets_go_app.model
 
 import kotlinx.coroutines.delay
-import java.time.Instant
+import kotlin.time.Instant
 import kotlin.time.Duration.Companion.milliseconds
 
 class FakeRepository : IRepository {

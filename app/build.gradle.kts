@@ -6,9 +6,7 @@ plugins {
 
 android {
     namespace = "com.app.lets_go_app"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.app.lets_go_app"

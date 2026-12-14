@@ -34,6 +34,7 @@ import com.app.lets_go_app.navigation.navigator
 import com.app.lets_go_app.ui.components.snackbar.snackbar
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.time.toJavaInstant
 
 @Composable
 fun ExpandedEventCard(
@@ -42,7 +43,7 @@ fun ExpandedEventCard(
 ) {
     val formattedDate = remember(event.id) {
         DateTimeFormatter.ofPattern("dd.MM.yyyy | HH:mm")
-            .format(event.datetime.atZone(ZoneId.systemDefault()))
+            .format(event.datetime.toJavaInstant().atZone(ZoneId.systemDefault()))
     }
 
     Column(
