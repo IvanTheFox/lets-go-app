@@ -129,14 +129,14 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
         val baseUrl = getUrl() ?: return null
         return try {
             val response = client.get("$baseUrl/events") {
-                parameter("sort", filter.orderBy)
+                parameter("sort", filter.orderBy.typeName)
                 if (filter.isOrderDescending)
                     parameter("order", "desc")
                 if (filter.nameFilter != null) {
                     parameter("search", filter.nameFilter)
                 }
                 filter.typeFilter?.forEach {
-                    parameter("type", it)
+                    parameter("type_eq", it)
                 }
                 if (filter.fromPrice != null) {
                     parameter("price_ge", filter.fromPrice)
@@ -168,14 +168,14 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
         val baseUrl = getUrl() ?: return null
         return try {
             val response = client.get("$baseUrl/events") {
-                parameter("sort", filter.orderBy)
+                parameter("sort", filter.orderBy.typeName)
                 if (filter.isOrderDescending)
                     parameter("order", "desc")
                 if (filter.nameFilter != null) {
                     parameter("search", filter.nameFilter)
                 }
                 filter.typeFilter?.forEach {
-                    parameter("type", it)
+                    parameter("type_eq", it)
                 }
                 if (filter.fromPrice != null) {
                     parameter("price_ge", filter.fromPrice)
@@ -208,11 +208,14 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
 
     override suspend fun setFavoriteEvent(eventId: Int, isFavorite: Boolean): Boolean {
         delay(DEFAULT_DELAY)
-        if (isFavorite)
-            if (!isFavoriteEvent(eventId))
+        if (isFavorite) {
+            if (!isFavoriteEvent(eventId)) {
                 localFavorites.add(eventId)
-            else
-                localFavorites.remove(eventId)
+            }
+        }
+        else {
+            localFavorites.remove(eventId)
+        }
 
         return true
     }

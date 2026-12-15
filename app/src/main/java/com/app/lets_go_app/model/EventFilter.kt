@@ -13,7 +13,7 @@ class EventFilter(
     val orderBy: OrderType = OrderType.POPULARITY
 )
 
-enum class OrderType(typeName: String) {
+enum class OrderType(val typeName: String) {
     POPULARITY("timesFavorited"),
     DATETIME("datetime"),
     PRICE("price")

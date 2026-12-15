@@ -9,4 +9,6 @@ import com.app.lets_go_app.model.url_providers.MockoonUrlProvider
 class DependencyContainer(context: Context) {
     val urlProvider = MockoonUrlProvider(context)
     val repository: IRepository = MockedRepository(urlProvider)
+
+//    val repository: IRepository = FakeRepository()
 }
