@@ -4,9 +4,14 @@ import android.app.Application
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class LetsGoApp : Application() {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     lateinit var container: DependencyContainer
 
     override fun onCreate() {
@@ -15,7 +20,7 @@ class LetsGoApp : Application() {
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
-                container.applicationScope.launch {
+                appScope.launch {
                     container.repository.updateFavoriteEvents()
                 }
             }
