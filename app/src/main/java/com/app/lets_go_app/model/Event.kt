@@ -20,5 +20,5 @@ data class Event(
     val price: Double,
     val datetime: Instant,
     val timesFavorited: Int,
-    val isFavorite: Boolean = false
+    var isFavorite: Boolean = false
 )

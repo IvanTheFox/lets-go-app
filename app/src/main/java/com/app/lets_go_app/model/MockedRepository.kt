@@ -24,6 +24,13 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
         }
     }
 
+    private fun applyFavorite(events: List<Event>) {
+        events.forEach {
+            if (localFavorites.contains(it.id))
+                it.isFavorite = true
+        }
+    }
+
     private suspend fun getUrl(): String? {
         val rawUrl = urlProvider.awaitUrl() ?: return null
         if (rawUrl.isBlank() || rawUrl == "null") return null
@@ -68,7 +75,9 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
                 parameter("limit", count)
             }
             if (response.status.isSuccess()) {
-                response.body<List<Event>>()
+                val events = response.body<List<Event>>()
+                applyFavorite(events)
+                events
             } else {
                 null
             }
@@ -85,7 +94,9 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
                 parameter("order", "desc")
             }
             if (response.status.isSuccess()) {
-                selectEvents(response.body<List<Event>>(), fromId, count)
+                val events = selectEvents(response.body<List<Event>>(), fromId, count)
+                applyFavorite(events)
+                events
             } else {
                 null
             }
@@ -99,6 +110,7 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
         for (i in 0..<count) {
             events.add(getEventById(localFavorites[i]) ?: return null)
         }
+        applyFavorite(events)
         return events
     }
 
@@ -109,6 +121,7 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
             events.add(getEventById(localFavorites[i]) ?: return null)
             i += 1
         }
+        applyFavorite(events)
         return events
     }
 
@@ -140,7 +153,9 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
                 parameter("limit", count)
             }
             if (response.status.isSuccess()) {
-                response.body()
+                val events = response.body<List<Event>>()
+                applyFavorite(events)
+                events
             } else {
                 null
             }
@@ -176,7 +191,9 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
                 }
             }
             if (response.status.isSuccess()) {
-                selectEvents(response.body(), fromId, count)
+                val events = selectEvents(response.body(), fromId, count)
+                applyFavorite(events)
+                events
             } else {
                 null
             }
@@ -186,16 +203,16 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
     }
 
     override suspend fun isFavoriteEvent(id: Int): Boolean {
-        return FakeRepository.localFavorites.contains(id)
+        return localFavorites.contains(id)
     }
 
     override suspend fun setFavoriteEvent(eventId: Int, isFavorite: Boolean): Boolean {
         delay(DEFAULT_DELAY)
         if (isFavorite)
             if (!isFavoriteEvent(eventId))
-                FakeRepository.localFavorites.add(eventId)
+                localFavorites.add(eventId)
             else
-                FakeRepository.localFavorites.remove(eventId)
+                localFavorites.remove(eventId)
 
         return true
     }

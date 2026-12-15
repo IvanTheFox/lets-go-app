@@ -8,8 +8,6 @@ import android.os.Build
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresExtension
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
@@ -19,7 +17,7 @@ class MockoonUrlProvider(private val context: Context) : IUrlProvider {
     private var _serviceSelected = false
 
     @RequiresExtension(extension = Build.VERSION_CODES.TIRAMISU, version = 22)
-    suspend fun showServicePicker() {
+    fun showServicePicker() {
         _serviceSelected = false
         val nsd = nsdManager ?: return
         val discoveryRequest = DiscoveryRequest.Builder("_http._tcp")
