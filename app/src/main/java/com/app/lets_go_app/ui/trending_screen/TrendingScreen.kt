@@ -33,6 +33,8 @@ fun TrendingAppSection(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) { viewModel.refreshFavorites() }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -41,7 +43,10 @@ fun TrendingAppSection(
         contentPadding = PaddingValues(vertical = 16.dp)
     ) {
         items(uiState.events, key = { it.id }) { event ->
-            EventCard(event)
+            EventCard(
+                event = event,
+                onFavoriteClick = { viewModel.onFavoriteToggled(event.id) }
+            )
         }
 
         // Screen footer

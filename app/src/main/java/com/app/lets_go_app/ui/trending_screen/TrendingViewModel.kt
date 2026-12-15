@@ -74,4 +74,35 @@ class TrendingViewModel(
             }
         }
     }
+
+    fun onFavoriteToggled(eventId: Int) {
+        val current = _uiState.value.events.find { it.id == eventId } ?: return
+        val newValue = !current.isFavorite
+
+        setFavoriteLocally(eventId, newValue)
+
+        viewModelScope.launch {
+            if (!repository.setFavoriteEvent(eventId, newValue)) {
+                setFavoriteLocally(eventId, !newValue)
+            }
+        }
+    }
+
+    fun refreshFavorites() {
+        val state = _uiState.value
+        if (state.isLoading || state.events.isEmpty()) return
+
+        viewModelScope.launch {
+            val fresh = repository.getTrendingEvents(count = state.events.size) ?: return@launch
+            _uiState.update { it.copy(events = fresh) }
+        }
+    }
+
+    private fun setFavoriteLocally(eventId: Int, value: Boolean) {
+        _uiState.update { state ->
+            state.copy(events = state.events.map {
+                if (it.id == eventId) it.copy(isFavorite = value) else it
+            })
+        }
+    }
 }

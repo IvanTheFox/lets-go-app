@@ -68,4 +68,23 @@ class FavoritesViewModel(
             }
         }
     }
+
+    fun onFavoriteToggled(eventId: Int) {
+        val current = _uiState.value.events.find { it.id == eventId } ?: return
+        val newValue = !current.isFavorite
+
+        viewModelScope.launch {
+            if (repository.setFavoriteEvent(eventId, newValue)) {
+                _uiState.update { state ->
+                    state.copy(
+                        events = if (newValue) {
+                            state.events.map { if (it.id == eventId) it.copy(isFavorite = true) else it }
+                        } else {
+                            state.events.filterNot { it.id == eventId }
+                        }
+                    )
+                }
+            }
+        }
+    }
 }

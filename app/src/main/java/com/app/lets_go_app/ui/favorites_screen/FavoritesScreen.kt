@@ -59,9 +59,11 @@ fun FavoritesAppSection(
                 contentPadding = PaddingValues(vertical = 16.dp)
             ) {
                 items(uiState.events, key = { it.id }) { event ->
-                    EventCard(event)
+                    EventCard(
+                        event = event,
+                        onFavoriteClick = { viewModel.onFavoriteToggled(event.id) }
+                    )
                 }
-
                 item {
                     if (uiState.isLoading) {
                         Box(

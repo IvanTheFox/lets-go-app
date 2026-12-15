@@ -25,6 +25,7 @@ class SearchViewModel(
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var refreshJob: Job? = null
 
     init {
         reload()
@@ -57,10 +58,46 @@ class SearchViewModel(
         reload()
     }
 
+    fun onFavoriteToggled(eventId: Int) {
+        val current = _uiState.value.events.find { it.id == eventId } ?: return
+        val newValue = !current.isFavorite
+
+        updateFavoriteInState(eventId, newValue) // the UI reacts immediately
+
+        viewModelScope.launch {
+            // The actual saving happens here, in the repository
+            if (!repository.setFavoriteEvent(eventId, newValue)) {
+                updateFavoriteInState(eventId, !newValue) // roll back on failure
+            }
+        }
+    }
+
+    fun refreshFavorites() {
+        val state = _uiState.value
+        if (state.isLoading || state.events.isEmpty()) return
+
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            val fresh = repository.getFilteredEvents(state.toFilter(), state.events.size)
+                ?: return@launch
+            _uiState.update { it.copy(events = fresh) }
+        }
+    }
+
+    private fun updateFavoriteInState(eventId: Int, value: Boolean) {
+        _uiState.update { state ->
+            state.copy(events = state.events.map {
+                if (it.id == eventId) it.copy(isFavorite = value) else it
+            })
+        }
+    }
+
     private fun reload(debounce: Boolean = false) {
+        refreshJob?.cancel()
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update {
+                // Bump the token so the screen scrolls to the top for the new results.
                 it.copy(isLoading = true, scrollResetToken = it.scrollResetToken + 1)
             }
             if (debounce) delay(DEBOUNCE_MS)
@@ -89,6 +126,8 @@ class SearchViewModel(
         if (state.isLoading || state.isEndReached) return
         val lastEventId = state.events.lastOrNull()?.id ?: return
 
+        // A pending refresh would overwrite the list with its shorter copy
+        refreshJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
