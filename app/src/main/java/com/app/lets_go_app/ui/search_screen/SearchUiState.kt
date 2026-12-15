@@ -13,7 +13,6 @@ data class SearchUiState(
     val events: List<Event> = emptyList(),
     val isLoading: Boolean = true,
     val isEndReached: Boolean = false,
-    // Monotonically increasing counter that signals of a filter or sorting update
     val scrollResetToken: Int = 0
 ) {
     fun toFilter() = EventFilter(

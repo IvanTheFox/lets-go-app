@@ -37,11 +37,11 @@ class ExpandedEventViewModel(
         val event = _uiState.value.event ?: return
         val newValue = !event.isFavorite
 
-        setFavoriteLocally(newValue) // the UI reacts immediately
+        setFavoriteLocally(newValue)
 
         viewModelScope.launch {
             if (!repository.setFavoriteEvent(event.id, newValue)) {
-                setFavoriteLocally(!newValue) // roll back on failure
+                setFavoriteLocally(!newValue)
             }
         }
     }

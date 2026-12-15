@@ -63,11 +63,9 @@ fun SearchAppSection(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
-    // Re-sync favorite marks changed on other screens (event card, Favorites tab)
+
     LaunchedEffect(Unit) { viewModel.refreshFavorites() }
 
-    // Scroll to top only when the query/filters actually changed.
-    // handledToken is saved across navigation
     var handledToken by rememberSaveable { mutableIntStateOf(uiState.scrollResetToken) }
     LaunchedEffect(uiState.scrollResetToken) {
         if (handledToken != uiState.scrollResetToken) {
@@ -107,7 +105,6 @@ fun SearchAppSection(
             })
         )
 
-        // Фильтр по типу события
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)

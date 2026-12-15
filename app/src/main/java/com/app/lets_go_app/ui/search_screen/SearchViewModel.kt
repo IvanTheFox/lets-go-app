@@ -62,12 +62,11 @@ class SearchViewModel(
         val current = _uiState.value.events.find { it.id == eventId } ?: return
         val newValue = !current.isFavorite
 
-        updateFavoriteInState(eventId, newValue) // the UI reacts immediately
+        updateFavoriteInState(eventId, newValue)
 
         viewModelScope.launch {
-            // The actual saving happens here, in the repository
             if (!repository.setFavoriteEvent(eventId, newValue)) {
-                updateFavoriteInState(eventId, !newValue) // roll back on failure
+                updateFavoriteInState(eventId, !newValue)
             }
         }
     }
@@ -97,7 +96,6 @@ class SearchViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update {
-                // Bump the token so the screen scrolls to the top for the new results.
                 it.copy(isLoading = true, scrollResetToken = it.scrollResetToken + 1)
             }
             if (debounce) delay(DEBOUNCE_MS)
@@ -126,7 +124,6 @@ class SearchViewModel(
         if (state.isLoading || state.isEndReached) return
         val lastEventId = state.events.lastOrNull()?.id ?: return
 
-        // A pending refresh would overwrite the list with its shorter copy
         refreshJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }

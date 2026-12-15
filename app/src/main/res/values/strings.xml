@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Lab2</string>
+    <string name="app_name">Let’s Go!</string>
     <string name="search_section">Search</string>
     <string name="trending_section">Trending</string>
     <string name="favorite_section">Favorite</string>

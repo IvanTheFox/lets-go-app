@@ -22,7 +22,6 @@ class FavoritesViewModel(
 
     private var loadJob: Job? = null
 
-    // Every time the screen opened
     fun refresh() {
         loadJob?.cancel()
         val count = maxOf(PAGE_SIZE, _uiState.value.events.size)
