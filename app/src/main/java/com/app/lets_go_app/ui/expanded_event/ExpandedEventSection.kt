@@ -38,7 +38,10 @@ fun ExpandedEventSection(
         }
 
         uiState.event != null -> {
-            ExpandedEventCard(uiState.event!!)
+            ExpandedEventCard(
+                event = uiState.event!!,
+                onFavoriteClick = viewModel::onFavoriteToggled
+            )
         }
     }
 }

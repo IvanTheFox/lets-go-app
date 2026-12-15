@@ -36,17 +36,22 @@ class TrendingViewModel(
                 _uiState.update { it.copy(isLoading = false) }
             } else {
                 // Successful repo call
-                _uiState.update { it.copy(events = initialEvents, isLoading = false) }
+                _uiState.update {
+                    it.copy(
+                        events = initialEvents,
+                        isLoading = false,
+                        isEndReached = initialEvents.size < PAGE_SIZE
+                    )
+                }
             }
         }
     }
 
     fun loadMoreTrendingCards() {
-        if (_uiState.value.isLoading) return
+        val state = _uiState.value
+        if (state.isLoading || state.isEndReached) return
 
-        val currentEvents = _uiState.value.events
-
-        val lastEventId = currentEvents.lastOrNull()?.id ?: return
+        val lastEventId = state.events.lastOrNull()?.id ?: return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
@@ -62,7 +67,8 @@ class TrendingViewModel(
                 _uiState.update { currentState ->
                     currentState.copy(
                         events = currentState.events + moreEvents,
-                        isLoading = false
+                        isLoading = false,
+                        isEndReached = moreEvents.size < PAGE_SIZE
                     )
                 }
             }

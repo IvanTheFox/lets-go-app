@@ -63,4 +63,5 @@ dependencies {
     implementation(libs.ktor.client.android)
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
+    implementation("androidx.lifecycle:lifecycle-process:2.9.0")
 }

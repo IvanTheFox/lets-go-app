@@ -32,4 +32,23 @@ class ExpandedEventViewModel(
             }
         }
     }
+
+    fun onFavoriteToggled() {
+        val event = _uiState.value.event ?: return
+        val newValue = !event.isFavorite
+
+        setFavoriteLocally(newValue) // the UI reacts immediately
+
+        viewModelScope.launch {
+            if (!repository.setFavoriteEvent(event.id, newValue)) {
+                setFavoriteLocally(!newValue) // roll back on failure
+            }
+        }
+    }
+
+    private fun setFavoriteLocally(value: Boolean) {
+        _uiState.update { state ->
+            state.copy(event = state.event?.copy(isFavorite = value))
+        }
+    }
 }

@@ -39,6 +39,7 @@ import kotlin.time.toJavaInstant
 @Composable
 fun ExpandedEventCard(
     event: Event,
+    onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val formattedDate = remember(event.id) {
@@ -64,9 +65,7 @@ fun ExpandedEventCard(
                 )
             }
             Spacer(modifier = Modifier.weight(1f))
-            IconButton(
-                onClick = MaterialTheme.snackbar::notifyPlaceholder
-            ) {
+            IconButton(onClick = onFavoriteClick) {
                 Icon(
                     painter = painterResource(
                         id = if (event.isFavorite) R.drawable.favorites

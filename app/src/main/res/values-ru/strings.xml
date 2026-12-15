@@ -20,4 +20,12 @@
     <string name="remove_from_favorites">Удалить из избранного</string>
     <string name="not_implemented_message">Эта функция пока не реализована!</string>
     <string name="unknown_event">Мероприятие не найдено!</string>
+    <string name="favorites_empty">У вас пока нет избранных событий</string>
+    <string name="search_hint">Поиск событий</string>
+    <string name="search_clear">Очистить</string>
+    <string name="search_empty">Ничего не найдено</string>
+    <string name="order_popularity">Популярность</string>
+    <string name="order_datetime">Дата</string>
+    <string name="order_price">Цена</string>
+    <string name="feature_not_implemented">Функция пока не реализована</string>
 </resources>

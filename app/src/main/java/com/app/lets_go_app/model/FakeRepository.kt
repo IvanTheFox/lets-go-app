@@ -91,7 +91,7 @@ class FakeRepository : IRepository {
         val orderedEvents = orderEvents(events, filter.orderBy, filter.isOrderDescending)
         val filteredEvents = emptyList<Event>().toMutableList()
         for (event in orderedEvents) {
-            if (filter.nameFilter != null && !event.name.contains(filter.nameFilter))
+            if (filter.nameFilter != null && !event.name.contains(filter.nameFilter, ignoreCase = true))
                 continue
             if (filter.typeFilter != null && !filter.typeFilter.contains(event.type))
                 continue
@@ -105,7 +105,7 @@ class FakeRepository : IRepository {
                 continue
             if (isFavorite != null && localFavorites.contains(event.id) != isFavorite)
                 continue
-            filteredEvents.add(event)
+            filteredEvents.add(event.copy(isFavorite = localFavorites.contains(event.id)))
         }
 
         return filteredEvents
@@ -114,7 +114,7 @@ class FakeRepository : IRepository {
     fun selectEvents(events: List<Event>, fromId: Int, count: Int): List<Event> {
         val selectedEvents = emptyList<Event>().toMutableList()
         var i = events.indexOfFirst { it.id == fromId } + 1
-        while (i < events.size && selectedEvents.size < 10) {
+        while (i < events.size && selectedEvents.size < count) {
             selectedEvents.add(events[i])
             i += 1
         }
@@ -125,6 +125,7 @@ class FakeRepository : IRepository {
     override suspend fun getEventById(id: Int): Event? {
         delay(DEFAULT_DELAY)
         return eventDataBase.find { it.id == id }
+            ?.let { it.copy(isFavorite = localFavorites.contains(it.id)) }
     }
 
     override suspend fun getTrendingEvents(count: Int): List<Event> {
@@ -193,12 +194,11 @@ class FakeRepository : IRepository {
 
     override suspend fun setFavoriteEvent(eventId: Int, isFavorite: Boolean): Boolean {
         delay(DEFAULT_DELAY)
-        if (isFavorite)
-            if (!isFavoriteEvent(eventId))
-                localFavorites.add(eventId)
-        else
+        if (isFavorite) {
+            if (!localFavorites.contains(eventId)) localFavorites.add(eventId)
+        } else {
             localFavorites.remove(eventId)
-
+        }
         return true
     }
 

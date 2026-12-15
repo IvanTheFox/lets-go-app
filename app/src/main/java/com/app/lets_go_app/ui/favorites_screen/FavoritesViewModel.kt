@@ -2,8 +2,8 @@ package com.app.lets_go_app.ui.favorites_screen
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.app.lets_go_app.model.Event
 import com.app.lets_go_app.model.IRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,33 +17,55 @@ class FavoritesViewModel(
         const val PAGE_SIZE = 10
     }
 
-    private val _uiState = MutableStateFlow(FavoritesUiState(isLoading = true))
+    private val _uiState = MutableStateFlow(FavoritesUiState())
     val uiState: StateFlow<FavoritesUiState> = _uiState.asStateFlow()
 
-    init {
-        loadFavorites()
-    }
+    private var loadJob: Job? = null
 
-    private fun loadFavorites() {
-        viewModelScope.launch {
+    // Every time the screen opened
+    fun refresh() {
+        loadJob?.cancel()
+        val count = maxOf(PAGE_SIZE, _uiState.value.events.size)
+        loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
-            // Repository request
-            val initialEvents: List<Event>? = repository.getFavoriteEvents(count = PAGE_SIZE)
+            val events = repository.getFavoriteEvents(count)
 
-            if (initialEvents == null) {
-                // Repo call error
-                _uiState.update { it.copy(isLoading = false) }
-            } else {
-                // Successful repo call
-                _uiState.update { it.copy(events = initialEvents, isLoading = false) }
+            _uiState.update { state ->
+                if (events == null) {
+                    state.copy(isLoading = false)
+                } else {
+                    state.copy(
+                        events = events,
+                        isLoading = false,
+                        isEndReached = events.size < count
+                    )
+                }
             }
         }
     }
 
-    fun toggleFavorite(eventId: Int, isFavorite: Boolean) {
-        viewModelScope.launch {
-            repository.setFavoriteEvent(eventId, isFavorite)
+    fun loadMore() {
+        val state = _uiState.value
+        if (state.isLoading || state.isEndReached) return
+        val lastEventId = state.events.lastOrNull()?.id ?: return
+
+        loadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+
+            val more = repository.getFavoriteEventsFrom(lastEventId, PAGE_SIZE)
+
+            _uiState.update { current ->
+                if (more == null) {
+                    current.copy(isLoading = false)
+                } else {
+                    current.copy(
+                        events = current.events + more,
+                        isLoading = false,
+                        isEndReached = more.size < PAGE_SIZE
+                    )
+                }
+            }
         }
     }
 }
