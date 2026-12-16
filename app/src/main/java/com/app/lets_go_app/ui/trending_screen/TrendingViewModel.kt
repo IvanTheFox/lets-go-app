@@ -64,7 +64,7 @@ class TrendingViewModel(
 
             _uiState.update { currentState ->
                 currentState.copy(
-                    events = currentState.events + moreEvents,
+                    events = (currentState.events + moreEvents).distinctBy { it.id },
                     favorites = currentState.favorites + favorites,
                     isLoading = false,
                     isEndReached = moreEvents.size < PAGE_SIZE
@@ -77,8 +77,11 @@ class TrendingViewModel(
         val isFavorite = repository.isFavoriteEvent(eventId)
         viewModelScope.launch {
             if (repository.setFavoriteEvent(eventId, !isFavorite)) {
-                _uiState.update { currentState ->
-                    currentState.copy(favorites = currentState.favorites.filter { it != eventId })
+                _uiState.update { state ->
+                    state.copy(
+                        favorites = if (isFavorite) state.favorites - eventId
+                        else state.favorites + eventId
+                    )
                 }
             }
         }

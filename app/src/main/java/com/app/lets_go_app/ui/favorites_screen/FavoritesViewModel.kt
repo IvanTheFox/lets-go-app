@@ -20,10 +20,17 @@ class FavoritesViewModel(
     val uiState: StateFlow<FavoritesUiState> = _uiState.asStateFlow()
 
     fun refresh() {
-        _uiState.update { currentState ->
-            currentState.copy(
-                favorites = repository.selectFavoriteEvents(currentState.events.map { it.id })
-            )
+        viewModelScope.launch {
+            val count = maxOf(PAGE_SIZE, _uiState.value.events.size)
+            val events = repository.getFavoriteEvents(count) ?: return@launch
+            _uiState.update {
+                it.copy(
+                    events = events,
+                    favorites = events.map { event -> event.id },
+                    isLoading = false,
+                    isEndReached = events.size < count
+                )
+            }
         }
     }
 
@@ -57,8 +64,11 @@ class FavoritesViewModel(
         val isFavorite = repository.isFavoriteEvent(eventId)
         viewModelScope.launch {
             if (repository.setFavoriteEvent(eventId, !isFavorite)) {
-                _uiState.update { currentState ->
-                    currentState.copy(favorites = currentState.favorites.filter { it != eventId })
+                _uiState.update { state ->
+                    state.copy(
+                        favorites = if (isFavorite) state.favorites - eventId
+                        else state.favorites + eventId
+                    )
                 }
             }
         }
