@@ -11,6 +11,7 @@ data class SearchUiState(
     val orderBy: OrderType = OrderType.POPULARITY,
     val isOrderDescending: Boolean = true,
     val events: List<Event> = emptyList(),
+    val favorites: List<Int> = emptyList(),
     val isLoading: Boolean = true,
     val isEndReached: Boolean = false,
     val scrollResetToken: Int = 0

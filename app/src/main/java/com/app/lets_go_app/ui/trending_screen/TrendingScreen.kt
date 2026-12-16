@@ -45,6 +45,7 @@ fun TrendingAppSection(
         items(uiState.events, key = { it.id }) { event ->
             EventCard(
                 event = event,
+                isFavorite = uiState.favorites.contains(event.id),
                 onFavoriteClick = { viewModel.onFavoriteToggled(event.id) }
             )
         }
@@ -61,7 +62,7 @@ fun TrendingAppSection(
                     CircularProgressIndicator()
                 }
             } else if (!uiState.isEndReached) {
-                LaunchedEffect(Unit) { viewModel.loadMoreTrendingCards() }
+                LaunchedEffect(Unit) { viewModel.loadMoreTrendingEvents() }
             }
         }
     }

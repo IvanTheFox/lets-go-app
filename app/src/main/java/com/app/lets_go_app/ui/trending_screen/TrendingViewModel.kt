@@ -28,26 +28,25 @@ class TrendingViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
-            // Repository request
             val initialEvents: List<Event>? = repository.getTrendingEvents(count = PAGE_SIZE)
-
             if (initialEvents == null) {
-                // Repo call error
                 _uiState.update { it.copy(isLoading = false) }
-            } else {
-                // Successful repo call
-                _uiState.update {
-                    it.copy(
-                        events = initialEvents,
-                        isLoading = false,
-                        isEndReached = initialEvents.size < PAGE_SIZE
-                    )
-                }
+                return@launch
+            }
+            val favorites = repository.selectFavoriteEvents(initialEvents.map { it.id })
+
+            _uiState.update {
+                it.copy(
+                    events = initialEvents,
+                    favorites = favorites,
+                    isLoading = false,
+                    isEndReached = initialEvents.size < PAGE_SIZE
+                )
             }
         }
     }
 
-    fun loadMoreTrendingCards() {
+    fun loadMoreTrendingEvents() {
         val state = _uiState.value
         if (state.isLoading || state.isEndReached) return
 
@@ -56,34 +55,31 @@ class TrendingViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
-            // Repository request
             val moreEvents: List<Event>? = repository.getTrendingEventsFrom(fromId = lastEventId, count = PAGE_SIZE)
-
             if (moreEvents == null) {
-                // Repo call Error
                 _uiState.update { it.copy(isLoading = false) }
-            } else {
-                // Successful repo call
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        events = currentState.events + moreEvents,
-                        isLoading = false,
-                        isEndReached = moreEvents.size < PAGE_SIZE
-                    )
-                }
+                return@launch
+            }
+            val favorites = repository.selectFavoriteEvents(moreEvents.map { it.id })
+
+            _uiState.update { currentState ->
+                currentState.copy(
+                    events = currentState.events + moreEvents,
+                    favorites = currentState.favorites + favorites,
+                    isLoading = false,
+                    isEndReached = moreEvents.size < PAGE_SIZE
+                )
             }
         }
     }
 
     fun onFavoriteToggled(eventId: Int) {
-        val current = _uiState.value.events.find { it.id == eventId } ?: return
-        val newValue = !current.isFavorite
-
-        setFavoriteLocally(eventId, newValue)
-
+        val isFavorite = repository.isFavoriteEvent(eventId)
         viewModelScope.launch {
-            if (!repository.setFavoriteEvent(eventId, newValue)) {
-                setFavoriteLocally(eventId, !newValue)
+            if (repository.setFavoriteEvent(eventId, !isFavorite)) {
+                _uiState.update { currentState ->
+                    currentState.copy(favorites = currentState.favorites.filter { it != eventId })
+                }
             }
         }
     }
@@ -92,17 +88,10 @@ class TrendingViewModel(
         val state = _uiState.value
         if (state.isLoading || state.events.isEmpty()) return
 
-        viewModelScope.launch {
-            val fresh = repository.getTrendingEvents(count = state.events.size) ?: return@launch
-            _uiState.update { it.copy(events = fresh) }
-        }
-    }
-
-    private fun setFavoriteLocally(eventId: Int, value: Boolean) {
-        _uiState.update { state ->
-            state.copy(events = state.events.map {
-                if (it.id == eventId) it.copy(isFavorite = value) else it
-            })
+        _uiState.update { currentState ->
+            currentState.copy(
+                favorites = repository.selectFavoriteEvents(currentState.events.map { it.id })
+            )
         }
     }
 }

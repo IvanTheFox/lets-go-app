@@ -37,6 +37,7 @@ import kotlin.time.toJavaInstant
 @Composable
 fun EventCard(
     event: Event,
+    isFavorite: Boolean,
     onFavoriteClick: () -> Unit
 ) {
     val navigator = MaterialTheme.navigator
@@ -124,7 +125,7 @@ fun EventCard(
                     .align(Alignment.TopEnd)
                     .padding(4.dp)
             ) {
-                val starIcon = if (event.isFavorite) {
+                val starIcon = if (isFavorite) {
                     R.drawable.favorites
                 } else {
                     R.drawable.unfavorites
@@ -133,7 +134,7 @@ fun EventCard(
                 Icon(
                     painter = painterResource(id = starIcon),
                     contentDescription = "Add to Favorites",
-                    tint = if (event.isFavorite) MaterialTheme.colorScheme.primary
+                    tint = if (isFavorite) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
