@@ -10,6 +10,7 @@ import com.app.lets_go_app.ui.trending_screen.TrendingViewModel
 class ViewModelFactory(
     private val container: DependencyContainer
 ) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return when (modelClass) {
             TrendingViewModel::class.java ->

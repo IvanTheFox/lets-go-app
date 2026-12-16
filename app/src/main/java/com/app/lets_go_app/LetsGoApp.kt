@@ -13,17 +13,4 @@ class LetsGoApp : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     lateinit var container: DependencyContainer
-
-    override fun onCreate() {
-        super.onCreate()
-        container = DependencyContainer(applicationContext)
-
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStop(owner: LifecycleOwner) {
-                appScope.launch {
-                    container.repository.updateFavoriteEvents()
-                }
-            }
-        })
-    }
 }
