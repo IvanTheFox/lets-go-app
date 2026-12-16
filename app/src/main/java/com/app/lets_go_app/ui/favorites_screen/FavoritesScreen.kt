@@ -61,6 +61,7 @@ fun FavoritesAppSection(
                 items(uiState.events, key = { it.id }) { event ->
                     EventCard(
                         event = event,
+                        isFavorite = uiState.favorites.contains(event.id),
                         onFavoriteClick = { viewModel.onFavoriteToggled(event.id) }
                     )
                 }

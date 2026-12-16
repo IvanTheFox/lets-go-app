@@ -7,6 +7,11 @@ import io.ktor.client.engine.android.Android
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.delay
@@ -21,13 +26,6 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
     val client = HttpClient(Android) {
         install(ContentNegotiation) {
             json()
-        }
-    }
-
-    private fun applyFavorite(events: List<Event>) {
-        events.forEach {
-            if (localFavorites.contains(it.id))
-                it.isFavorite = true
         }
     }
 
@@ -75,9 +73,7 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
                 parameter("limit", count)
             }
             if (response.status.isSuccess()) {
-                val events = response.body<List<Event>>()
-                applyFavorite(events)
-                events
+                response.body<List<Event>>()
             } else {
                 null
             }
@@ -94,9 +90,7 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
                 parameter("order", "desc")
             }
             if (response.status.isSuccess()) {
-                val events = selectEvents(response.body<List<Event>>(), fromId, count)
-                applyFavorite(events)
-                events
+                selectEvents(response.body<List<Event>>(), fromId, count)
             } else {
                 null
             }
@@ -110,7 +104,6 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
         for (i in 0..<count) {
             events.add(getEventById(localFavorites[i]) ?: return null)
         }
-        applyFavorite(events)
         return events
     }
 
@@ -121,7 +114,6 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
             events.add(getEventById(localFavorites[i]) ?: return null)
             i += 1
         }
-        applyFavorite(events)
         return events
     }
 
@@ -153,9 +145,7 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
                 parameter("limit", count)
             }
             if (response.status.isSuccess()) {
-                val events = response.body<List<Event>>()
-                applyFavorite(events)
-                events
+                response.body<List<Event>>()
             } else {
                 null
             }
@@ -191,9 +181,7 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
                 }
             }
             if (response.status.isSuccess()) {
-                val events = selectEvents(response.body(), fromId, count)
-                applyFavorite(events)
-                events
+                selectEvents(response.body(), fromId, count)
             } else {
                 null
             }
@@ -202,26 +190,42 @@ class MockedRepository(private val urlProvider: IUrlProvider,) : IRepository {
         }
     }
 
-    override suspend fun isFavoriteEvent(id: Int): Boolean {
+    override fun isFavoriteEvent(id: Int): Boolean {
         return localFavorites.contains(id)
     }
 
-    override suspend fun setFavoriteEvent(eventId: Int, isFavorite: Boolean): Boolean {
-        delay(DEFAULT_DELAY)
-        if (isFavorite) {
-            if (!isFavoriteEvent(eventId)) {
-                localFavorites.add(eventId)
-            }
-        }
-        else {
-            localFavorites.remove(eventId)
-        }
-
-        return true
+    override fun selectFavoriteEvents(ids: List<Int>): List<Int> {
+        return ids.filter { it in localFavorites }
     }
 
-    override suspend fun updateFavoriteEvents(): Boolean {
-        delay(DEFAULT_DELAY)
-        return true
+    override suspend fun setFavoriteEvent(eventId: Int, isFavorite: Boolean): Boolean {
+        val response: HttpResponse
+        if (isFavorite) {
+            if (!localFavorites.contains(eventId)) {
+                val baseUrl = getUrl()
+                val event = getEventById(eventId) ?: return false
+                localFavorites.add(eventId)
+                response = client.put("$baseUrl/events/$eventId") {
+                    contentType(ContentType.Application.Json)
+                    setBody(event.copy(timesFavorited = event.timesFavorited + 1))
+                }
+            } else {
+                return true
+            }
+        } else {
+            if (localFavorites.contains(eventId)) {
+                localFavorites.remove(eventId)
+                val baseUrl = getUrl()
+                val event = getEventById(eventId) ?: return false
+                response = client.put("$baseUrl/events/$eventId") {
+                    contentType(ContentType.Application.Json)
+                    setBody(event.copy(timesFavorited = event.timesFavorited - 1))
+                }
+            } else {
+                return true
+            }
+        }
+
+        return response.status.isSuccess()
     }
 }

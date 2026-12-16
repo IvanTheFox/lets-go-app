@@ -22,33 +22,30 @@ class ExpandedEventViewModel(
             _uiState.update { it.copy(isLoading = true) }
 
             val event = repository.getEventById(eventId)
-
             if (event == null) {
-                // Repo call error
                 _uiState.update { it.copy(isLoading = false) }
-            } else {
-                // Successful repo call
-                _uiState.update { it.copy(event = event, isLoading = false) }
+                return@launch
+            }
+            val isFavorite = repository.isFavoriteEvent(eventId)
+
+            _uiState.update { currentState ->
+                currentState.copy(
+                    event = event,
+                    isFavorite = isFavorite,
+                    isLoading = false
+                )
             }
         }
     }
 
-    fun onFavoriteToggled() {
-        val event = _uiState.value.event ?: return
-        val newValue = !event.isFavorite
-
-        setFavoriteLocally(newValue)
-
+    fun onFavoriteToggled(eventId: Int) {
+        val isFavorite = repository.isFavoriteEvent(eventId)
         viewModelScope.launch {
-            if (!repository.setFavoriteEvent(event.id, newValue)) {
-                setFavoriteLocally(!newValue)
+            if (repository.setFavoriteEvent(eventId, !isFavorite)) {
+                _uiState.update { currentState ->
+                    currentState.copy(isFavorite = !isFavorite)
+                }
             }
-        }
-    }
-
-    private fun setFavoriteLocally(value: Boolean) {
-        _uiState.update { state ->
-            state.copy(event = state.event?.copy(isFavorite = value))
         }
     }
 }

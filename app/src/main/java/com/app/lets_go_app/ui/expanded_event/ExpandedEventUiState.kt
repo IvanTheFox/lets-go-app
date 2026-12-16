@@ -4,5 +4,6 @@ import com.app.lets_go_app.model.Event
 
 data class ExpandedEventUiState(
     val event: Event? = null,
+    val isFavorite: Boolean? = null,
     val isLoading: Boolean = false
 )

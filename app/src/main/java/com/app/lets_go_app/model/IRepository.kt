@@ -9,9 +9,9 @@ interface IRepository {
     suspend fun getFavoriteEventsFrom(fromId: Int, count: Int): List<Event>?
     suspend fun getFilteredEvents(filter: EventFilter, count: Int): List<Event>?
     suspend fun getFilteredEventsFrom(filter: EventFilter, fromId: Int, count: Int): List<Event>?
-    suspend fun isFavoriteEvent(id: Int): Boolean?
+    fun isFavoriteEvent(id: Int): Boolean
+    fun selectFavoriteEvents(ids: List<Int>): List<Int>
 
     // Setters
     suspend fun setFavoriteEvent(eventId: Int, isFavorite: Boolean): Boolean
-    suspend fun updateFavoriteEvents(): Boolean
 }

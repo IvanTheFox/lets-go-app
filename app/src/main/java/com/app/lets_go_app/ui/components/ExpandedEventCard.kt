@@ -39,6 +39,7 @@ import kotlin.time.toJavaInstant
 @Composable
 fun ExpandedEventCard(
     event: Event,
+    isFavorite: Boolean,
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -68,14 +69,14 @@ fun ExpandedEventCard(
             IconButton(onClick = onFavoriteClick) {
                 Icon(
                     painter = painterResource(
-                        id = if (event.isFavorite) R.drawable.favorites
+                        id = if (isFavorite) R.drawable.favorites
                         else R.drawable.unfavorites
                     ),
                     contentDescription = stringResource(
-                        if (event.isFavorite) R.string.remove_from_favorites
+                        if (isFavorite) R.string.remove_from_favorites
                         else R.string.add_to_favorites
                     ),
-                    tint = if (event.isFavorite) MaterialTheme.colorScheme.primary
+                    tint = if (isFavorite) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

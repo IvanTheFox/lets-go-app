@@ -3,7 +3,6 @@ package com.app.lets_go_app.ui.favorites_screen
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.lets_go_app.model.IRepository
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,27 +19,11 @@ class FavoritesViewModel(
     private val _uiState = MutableStateFlow(FavoritesUiState())
     val uiState: StateFlow<FavoritesUiState> = _uiState.asStateFlow()
 
-    private var loadJob: Job? = null
-
     fun refresh() {
-        loadJob?.cancel()
-        val count = maxOf(PAGE_SIZE, _uiState.value.events.size)
-        loadJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-
-            val events = repository.getFavoriteEvents(count)
-
-            _uiState.update { state ->
-                if (events == null) {
-                    state.copy(isLoading = false)
-                } else {
-                    state.copy(
-                        events = events,
-                        isLoading = false,
-                        isEndReached = events.size < count
-                    )
-                }
-            }
+        _uiState.update { currentState ->
+            currentState.copy(
+                favorites = repository.selectFavoriteEvents(currentState.events.map { it.id })
+            )
         }
     }
 
@@ -49,39 +32,33 @@ class FavoritesViewModel(
         if (state.isLoading || state.isEndReached) return
         val lastEventId = state.events.lastOrNull()?.id ?: return
 
-        loadJob = viewModelScope.launch {
+        viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
-            val more = repository.getFavoriteEventsFrom(lastEventId, PAGE_SIZE)
+            val moreEvents = repository.getFavoriteEventsFrom(lastEventId, PAGE_SIZE)
+            if (moreEvents == null) {
+                _uiState.update { it.copy(isLoading = false) }
+                return@launch
+            }
+            val favorites = repository.selectFavoriteEvents(moreEvents.map { it.id })
 
-            _uiState.update { current ->
-                if (more == null) {
-                    current.copy(isLoading = false)
-                } else {
-                    current.copy(
-                        events = current.events + more,
-                        isLoading = false,
-                        isEndReached = more.size < PAGE_SIZE
-                    )
-                }
+            _uiState.update { currentState ->
+                currentState.copy(
+                    events = currentState.events + moreEvents,
+                    favorites = currentState.favorites + favorites,
+                    isLoading = false,
+                    isEndReached = moreEvents.size < PAGE_SIZE
+                )
             }
         }
     }
 
     fun onFavoriteToggled(eventId: Int) {
-        val current = _uiState.value.events.find { it.id == eventId } ?: return
-        val newValue = !current.isFavorite
-
+        val isFavorite = repository.isFavoriteEvent(eventId)
         viewModelScope.launch {
-            if (repository.setFavoriteEvent(eventId, newValue)) {
-                _uiState.update { state ->
-                    state.copy(
-                        events = if (newValue) {
-                            state.events.map { if (it.id == eventId) it.copy(isFavorite = true) else it }
-                        } else {
-                            state.events.filterNot { it.id == eventId }
-                        }
-                    )
+            if (repository.setFavoriteEvent(eventId, !isFavorite)) {
+                _uiState.update { currentState ->
+                    currentState.copy(favorites = currentState.favorites.filter { it != eventId })
                 }
             }
         }

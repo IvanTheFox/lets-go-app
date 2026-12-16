@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class SearchViewModel(
     private val repository: IRepository
@@ -59,14 +60,12 @@ class SearchViewModel(
     }
 
     fun onFavoriteToggled(eventId: Int) {
-        val current = _uiState.value.events.find { it.id == eventId } ?: return
-        val newValue = !current.isFavorite
-
-        updateFavoriteInState(eventId, newValue)
-
+        val isFavorite = repository.isFavoriteEvent(eventId)
         viewModelScope.launch {
-            if (!repository.setFavoriteEvent(eventId, newValue)) {
-                updateFavoriteInState(eventId, !newValue)
+            if (repository.setFavoriteEvent(eventId, !isFavorite)) {
+                _uiState.update { currentState ->
+                    currentState.copy(favorites = currentState.favorites.filter { it != eventId })
+                }
             }
         }
     }
@@ -77,17 +76,11 @@ class SearchViewModel(
 
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
-            val fresh = repository.getFilteredEvents(state.toFilter(), state.events.size)
-                ?: return@launch
-            _uiState.update { it.copy(events = fresh) }
-        }
-    }
-
-    private fun updateFavoriteInState(eventId: Int, value: Boolean) {
-        _uiState.update { state ->
-            state.copy(events = state.events.map {
-                if (it.id == eventId) it.copy(isFavorite = value) else it
-            })
+            _uiState.update { currentState ->
+                currentState.copy(
+                    favorites = repository.selectFavoriteEvents(currentState.events.map { it.id })
+                )
+            }
         }
     }
 
@@ -98,23 +91,25 @@ class SearchViewModel(
             _uiState.update {
                 it.copy(isLoading = true, scrollResetToken = it.scrollResetToken + 1)
             }
-            if (debounce) delay(DEBOUNCE_MS)
+            if (debounce) delay(DEBOUNCE_MS.milliseconds)
 
             val events = repository.getFilteredEvents(
                 filter = _uiState.value.toFilter(),
                 count = PAGE_SIZE
             )
+            if (events == null) {
+                _uiState.update { it.copy(isLoading = false) }
+                return@launch
+            }
+            val favorites = repository.selectFavoriteEvents(events.map { it.id })
 
-            _uiState.update { state ->
-                if (events == null) {
-                    state.copy(isLoading = false)
-                } else {
-                    state.copy(
-                        events = events,
-                        isLoading = false,
-                        isEndReached = events.size < PAGE_SIZE
-                    )
-                }
+            _uiState.update { currentState ->
+                currentState.copy(
+                    events = events,
+                    favorites = favorites,
+                    isLoading = false,
+                    isEndReached = events.size < PAGE_SIZE
+                )
             }
         }
     }
@@ -133,17 +128,19 @@ class SearchViewModel(
                 fromId = lastEventId,
                 count = PAGE_SIZE
             )
+            if (moreEvents == null) {
+                _uiState.update { it.copy(isLoading = false) }
+                return@launch
+            }
+            val favorites = repository.selectFavoriteEvents(moreEvents.map { it.id })
 
-            _uiState.update { current ->
-                if (moreEvents == null) {
-                    current.copy(isLoading = false)
-                } else {
-                    current.copy(
-                        events = current.events + moreEvents,
-                        isLoading = false,
-                        isEndReached = moreEvents.size < PAGE_SIZE
-                    )
-                }
+            _uiState.update { currentState ->
+                currentState.copy(
+                    events = currentState.events + moreEvents,
+                    favorites = currentState.favorites + favorites,
+                    isLoading = false,
+                    isEndReached = moreEvents.size < PAGE_SIZE
+                )
             }
         }
     }
