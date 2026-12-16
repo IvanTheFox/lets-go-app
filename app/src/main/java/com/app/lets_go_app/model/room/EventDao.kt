@@ -41,9 +41,16 @@ interface EventDao {
         descending: Boolean
     ): List<EventEntity>
 
-    @Query("SELECT isFavorite FROM events WHERE id = :id")
-    suspend fun isFavorite(id: Int): Boolean?
+    @Query("SELECT id FROM events WHERE isFavorite = 1")
+    suspend fun getFavoriteIds(): List<Int>
 
-    @Query("UPDATE events SET isFavorite = :isFavorite WHERE id = :id")
+    @Query(
+        """
+        UPDATE events
+        SET isFavorite = :isFavorite,
+            timesFavorited = timesFavorited + CASE WHEN :isFavorite THEN 1 ELSE -1 END
+        WHERE id = :id AND isFavorite != :isFavorite
+        """
+    )
     suspend fun setFavorite(id: Int, isFavorite: Boolean): Int
 }

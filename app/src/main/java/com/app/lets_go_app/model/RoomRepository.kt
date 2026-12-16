@@ -1,25 +1,35 @@
 package com.app.lets_go_app.model
 
 import com.app.lets_go_app.model.room.EventDao
-import com.app.lets_go_app.model.room.toEntity
+import com.app.lets_go_app.model.room.InitialEvents
 import com.app.lets_go_app.model.room.toEvent
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
-class RoomRepository(private val dao: EventDao) : IRepository {
+class RoomRepository(
+    private val dao: EventDao,
+    private val initialEvents: InitialEvents
+) : IRepository {
+    private val favoriteIds = ConcurrentHashMap.newKeySet<Int>()
+
+    private val initMutex = Mutex()
+
     @Volatile
-    private var isSeeded = false
+    private var isReady = false
 
-    private suspend fun seedIfNeeded() {
-        if (isSeeded) return
-        dao.insertAll(
-            FakeRepository.eventDataBase.map {
-                it.copy(isFavorite = it.id in FakeRepository.localFavorites).toEntity()
-            }
-        )
-        isSeeded = true
+    private suspend fun initIfNeeded() {
+        if (isReady) return
+        initMutex.withLock {
+            if (isReady) return
+            dao.insertAll(initialEvents.load())
+            favoriteIds.addAll(dao.getFavoriteIds())
+            isReady = true
+        }
     }
 
     private suspend fun query(filter: EventFilter): List<Event> {
-        seedIfNeeded()
+        initIfNeeded()
         val events = dao.getEvents(
             types = (filter.typeFilter ?: EventType.entries).map { it.name },
             fromPrice = filter.fromPrice,
@@ -38,7 +48,7 @@ class RoomRepository(private val dao: EventDao) : IRepository {
         drop(indexOfFirst { it.id == fromId } + 1)
 
     override suspend fun getEventById(id: Int): Event? {
-        seedIfNeeded()
+        initIfNeeded()
         return dao.getById(id)?.toEvent()
     }
 
@@ -49,10 +59,10 @@ class RoomRepository(private val dao: EventDao) : IRepository {
         query(EventFilter()).after(fromId).take(count)
 
     override suspend fun getFavoriteEvents(count: Int): List<Event> =
-        query(EventFilter()).filter { it.isFavorite }.take(count)
+        query(EventFilter()).filter { it.id in favoriteIds }.take(count)
 
     override suspend fun getFavoriteEventsFrom(fromId: Int, count: Int): List<Event> =
-        query(EventFilter()).after(fromId).filter { it.isFavorite }.take(count)
+        query(EventFilter()).after(fromId).filter { it.id in favoriteIds }.take(count)
 
     override suspend fun getFilteredEvents(filter: EventFilter, count: Int): List<Event> =
         query(filter).take(count)
@@ -60,15 +70,16 @@ class RoomRepository(private val dao: EventDao) : IRepository {
     override suspend fun getFilteredEventsFrom(filter: EventFilter, fromId: Int, count: Int): List<Event> =
         query(filter).after(fromId).take(count)
 
-    override suspend fun isFavoriteEvent(id: Int): Boolean? {
-        seedIfNeeded()
-        return dao.isFavorite(id)
-    }
+    override fun isFavoriteEvent(id: Int): Boolean = id in favoriteIds
+
+    override fun selectFavoriteEvents(ids: List<Int>): List<Int> =
+        ids.filter { it in favoriteIds }
 
     override suspend fun setFavoriteEvent(eventId: Int, isFavorite: Boolean): Boolean {
-        seedIfNeeded()
-        return dao.setFavorite(eventId, isFavorite) > 0
-    }
+        initIfNeeded()
+        if (dao.setFavorite(eventId, isFavorite) == 0 && dao.getById(eventId) == null) return false
 
-    override suspend fun updateFavoriteEvents(): Boolean = true
+        if (isFavorite) favoriteIds.add(eventId) else favoriteIds.remove(eventId)
+        return true
+    }
 }

@@ -23,16 +23,5 @@ fun EventEntity.toEvent() = Event(
     type = EventType.valueOf(type),
     price = price,
     datetime = Instant.fromEpochMilliseconds(datetime),
-    timesFavorited = timesFavorited,
-    isFavorite = isFavorite
-)
-
-fun Event.toEntity() = EventEntity(
-    id = id,
-    name = name,
-    type = type.name,
-    price = price,
-    datetime = datetime.toEpochMilliseconds(),
-    timesFavorited = timesFavorited,
-    isFavorite = isFavorite
+    timesFavorited = timesFavorited
 )
